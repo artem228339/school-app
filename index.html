@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Школа">
+<title>Школа</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; color: #e0e0e0; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; padding-bottom: 110px; }
+header { padding: 50px 20px 16px; position: relative; z-index: 1; }
+h1 { font-size: 32px; font-weight: 700; color: #fff; }
+#vacation-banner { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #ccc; font-size: 14px; font-weight: 600; }
+#vacation-banner.hidden { display: none; }
+.week-nav { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; padding-bottom: 4px; }
+.week-nav::-webkit-scrollbar { display: none; }
+.day-tab { flex: 0 0 auto; padding: 10px 16px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #aaa; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.day-tab.active { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.35); }
+main { padding: 16px 20px; position: relative; z-index: 1; }
+main.hidden { display: none; }
+.card { background: rgba(255,255,255,0.06); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-radius: 22px; border: 1px solid rgba(255,255,255,0.12); padding: 18px; margin-bottom: 14px; animation: cardIn 0.25s ease both; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.card .title { font-size: 18px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; color: #f0f0f0; }
+.card .meta { font-size: 14px; color: #888; margin-bottom: 10px; line-height: 1.45; }
+.card .time { font-size: 13px; color: #aaa; margin-bottom: 10px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,0.15); color: #ccc; border: 1px solid rgba(255,255,255,0.2); margin-left: 6px; }
+.card.status-short { border-color: rgba(255,255,255,0.35); }
+.card.status-removed { opacity: 0.45; border-style: dashed; }
+.card.status-removed .title { text-decoration: line-through; }
+.card.status-substitution { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.09); }
+.buttons { display: flex; gap: 10px; }
+.btn { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #d0d0d0; padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.btn:disabled { opacity: 0.3; pointer-events: none; }
+#grades-section { padding: 16px 20px; position: relative; z-index: 1; }
+#grades-section.hidden { display: none; }
+.subjects-list { display: flex; flex-direction: column; gap: 10px; }
+.subject-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 16px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.subject-card .subj-name { font-size: 16px; font-weight: 600; color: #f0f0f0; }
+.subject-card .subj-avg { font-size: 18px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.1); padding: 4px 12px; border-radius: 10px; }
+.subject-detail { margin-top: 16px; }
+.subject-detail.hidden { display: none; }
+.back-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #ccc; padding: 10px 16px; border-radius: 12px; cursor: pointer; margin-bottom: 12px; font-size: 14px; }
+.grade-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 8px; font-size: 14px; }
+.grade-value { font-weight: 700; font-size: 16px; width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.12); }
+.grade-value.g5 { background: rgba(120,255,120,0.15); color: #8f8; }
+.grade-value.g4 { background: rgba(255,255,150,0.15); color: #ffa; }
+.grade-value.g3 { background: rgba(255,180,120,0.15); color: #fc8; }
+.grade-value.g2 { background: rgba(255,120,120,0.15); color: #f88; }
+.attendance-row { display: flex; justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-bottom: 6px; font-size: 13px; color: #aaa; }
+.att-status { font-weight: 700; padding: 2px 10px; border-radius: 6px; background: rgba(255,255,255,0.1); color: #ddd; }
+.bottom-nav { position: fixed; bottom: 20px; left: 20px; right: 20px; display: flex; gap: 10px; z-index: 10; }
+.bottom-nav button { flex: 1; background: rgba(255,255,255,0.1); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); color: #e0e0e0; padding: 14px; border-radius: 18px; cursor: pointer; font-size: 20px; }
+.bottom-nav button.active { background: rgba(255,255,255,0.22); }
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.snowflake { position: absolute; top: -10px; background: #fff; border-radius: 50%; opacity: 0.5; animation: fall linear infinite; }
+@keyframes fall { from { transform: translateY(-10vh) rotate(0deg); } to { transform: translateY(110vh) rotate(360deg); } }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100; display: flex; align-items: flex-end; transition: opacity 0.2s ease; }
+.modal.hidden { opacity: 0; pointer-events: none; }
+.modal-content { background: #0d0d0d; width: 100%; height: 82vh; border-radius: 28px 28px 0 0; padding: 24px; display: flex; flex-direction: column; border-top: 1px solid rgba(255,255,255,0.15); transform: translateY(0); transition: transform 0.2s ease; }
+.modal.hidden .modal-content { transform: translateY(100%); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal-header button { background: none; border: none; color: #ccc; cursor: pointer; font-size: 24px; }
+#ai-messages { flex: 1; overflow-y: auto; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ai-msg { padding: 12px 16px; border-radius: 18px; max-width: 85%; font-size: 15px; line-height: 1.45; }
+.ai-msg.user { background: rgba(255,255,255,0.14); margin-left: auto; color: #fff; }
+.ai-msg.ai { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #ccc; }
+.ai-input { display: flex; gap: 8px; }
+.ai-input input { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 14px 16px; border-radius: 16px; font-size: 15px; outline: none; }
+.ai-input button { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 52px; border-radius: 16px; cursor: pointer; font-size: 20px; }
+</style>
+</head>
+<body>
+<div id="snow"></div>
+<header>
+  <h1 id="page-title">Расписание</h1>
+  <div id="vacation-banner" class="hidden"></div>
+  <div class="week-nav" id="week-nav"></div>
+</header>
+<main id="lessons"></main>
+<section id="grades-section" class="hidden">
+  <div id="subjects-list" class="subjects-list"></div>
+  <div id="subject-detail" class="subject-detail hidden"></div>
+</section>
+<nav class="bottom-nav">
+  <button id="btn-schedule" class="active">📅</button>
+  <button id="btn-grades">📊</button>
+  <button id="btn-ai">💬</button>
+</nav>
+<div id="ai-modal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header"><h2>ИИ-помощник</h2><button id="close-ai">✕</button></div>
+    <div id="ai-messages"></div>
+    <div class="ai-input">
+      <input id="ai-text" placeholder="Напиши вопрос...">
+      <button id="ai-send">→</button>
+    </div>
+  </div>
+</div>
+<script>
+const DEEPSEEK_KEY = "sk-6e1fe4f7c177438c995a6e7c218af626";
+// Снег
+const snow = document.getElementById('snow');
+for (let i = 0; i < 70; i++) {
+  const s = document.createElement('div'); s.className = 'snowflake';
+  const size = 2 + Math.random() * 4;
+  s.style.left = Math.random() * 100 + '%';
+  s.style.width = s.style.height = size + 'px';
+  s.style.opacity = (0.2 + Math.random() * 0.4).toString();
+  s.style.animationDuration = (6 + Math.random() * 10) + 's';
+  s.style.animationDelay = (Math.random() * 10) + 's';
+  snow.appendChild(s);
+}
+// Данные (статикой)
+const WEEK_DATA = {
+  days: {
+    "01.01.2027": [
+      {num:1,subject:"Русский язык",teacher:"Иванова А.П.",cabinet:"201",duration:45,status:"normal",start_time:"08:30",end_time:"09:15"},
+      {num:2,subject:"Алгебра",teacher:"Петрова М.С.",cabinet:"203",duration:45,status:"normal",start_time:"09:25",end_time:"10:10"},
+      {num:3,subject:"Физика",teacher:"Сидоров В.Н.",cabinet:"105",duration:45,status:"normal",start_time:"10:20",end_time:"11:05"},
+      {num:4,subject:"Геометрия",teacher:"Петрова М.С.",cabinet:"203",duration:45,status:"normal",start_time:"11:25",end_time:"12:10"},
+      {num:5,subject:"Обществознание",teacher:"Козлова Е.В.",cabinet:"302",duration:45,status:"normal",start_time:"12:20",end_time:"13:05"}
+    ],
+    "02.01.2027": [
+      {num:1,subject:"Русский язык",teacher:"Иванова А.П.",cabinet:"201",duration:45,status:"normal",start_time:"08:30",end_time:"09:15"},
+      {num:2,subject:"Алгебра",teacher:"Петрова М.С.",cabinet:"203",duration:45,status:"normal",start_time:"09:25",end_time:"10:10"},
+      {num:3,subject:"Физика",teacher:"Сидоров В.Н.",cabinet:"105",duration:30,status:"short",start_time:"10:20",end_time:"10:50"},
+      {num:4,subject:"Геометрия",teacher:"Петрова М.С.",cabinet:"203",duration:30,status:"short",start_time:"10:55",end_time:"11:25"}
+    ]
+  },
+  substitutions: [
+    {date:"01.01.2027",num:4,old_subject:"Геометрия",new_subject:"Информатика",new_cabinet:"401",new_teacher:"Смирнов К.А.",reason:"Учитель на больничном"}
+  ]
+};
+const GRADES = [
+  {subject:"Алгебра",date:"10.12.2026",value:5,type:"ответ"},
+  {subject:"Алгебра",date:"15.12.2026",value:4,type:"самостоятельная"},
+  {subject:"Русский язык",date:"12.12.2026",value:5,type:"сочинение"},
+  {subject:"Физика",date:"11.12.2026",value:4,type:"лабораторная"}
+];
+const ATTENDANCE = [
+  {subject:"Алгебра",date:"15.12.2026",status:"Н",reason:"без уважительной"},
+  {subject:"Физика",date:"11.12.2026",status:"УП",reason:"болезнь"}
+];
+const VACATION_DATE = "31.12.2026";
+// Утилиты
+const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+function parseDate(str) { const [d, m, y] = str.split('.').map(Number); return new Date(y, m - 1, d); }
+function formatDayTab(str) { const d = parseDate(str); const wd = WEEKDAYS[d.getDay() === 0 ? 6 : d.getDay() - 1]; return wd + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+function isToday(str) { const d = parseDate(str), n = new Date(); return d.getDate() === n.getDate() && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }
+let currentDay = Object.keys(WEEK_DATA.days).find(isToday) || Object.keys(WEEK_DATA.days)[0];
+// Каникулы
+function loadVacation() {
+  const vac = parseDate(VACATION_DATE);
+  const days = Math.ceil((vac - new Date()) / (1000 * 60 * 60 * 24));
+  if (days >= 0) { const b = document.getElementById('vacation-banner'); b.textContent = 'До каникул осталось: ' + days + ' дн.'; b.classList.remove('hidden'); }
+}
+// Расписание
+function renderWeekNav() {
+  const nav = document.getElementById('week-nav'); nav.innerHTML = '';
+  Object.keys(WEEK_DATA.days).forEach(dateStr => {
+    const tab = document.createElement('button');
+    tab.className = 'day-tab' + (dateStr === currentDay ? ' active' : '');
+    tab.textContent = formatDayTab(dateStr);
+    tab.onclick = () => { currentDay = dateStr; renderWeekNav(); renderDay(); };
+    nav.appendChild(tab);
+  });
+}
+function renderDay() {
+  const box = document.getElementById('lessons');
+  const lessons = WEEK_DATA.days[currentDay] || [];
+  const subs = WEEK_DATA.substitutions.filter(s => s.date === currentDay);
+  const subsByNum = {}; subs.forEach(s => subsByNum[s.num] = s);
+  box.innerHTML = '';
+  const allShort = lessons.length > 0 && lessons.every(l => l.status === 'short' || l.duration === 30);
+  if (allShort) { const info = document.createElement('div'); info.className = 'card'; info.style.borderColor = 'rgba(255,255,255,0.35)'; info.innerHTML = '<div class="title">Сегодня все уроки по 30 минут</div><div class="meta">День: ' + formatDayTab(currentDay) + '</div>'; box.appendChild(info); }
+  if (!lessons.length) { box.innerHTML = '<div class="card"><div class="title">В этот день уроков нет</div></div>'; return; }
+  lessons.forEach((l, idx) => {
+    const isSub = subsByNum[l.num];
+    const isShort = l.status === 'short' || l.duration === 30;
+    const isRemoved = l.status === 'removed';
+    const card = document.createElement('div');
+    let cls = 'card'; if (isSub) cls += ' status-substitution'; if (isShort) cls += ' status-short'; if (isRemoved) cls += ' status-removed';
+    card.className = cls; card.style.animationDelay = (idx * 0.03) + 's';
+    let badges = ''; if (isSub) badges += '<span class="badge">ЗАМЕНА</span>'; if (isShort) badges += '<span class="badge">30 МИН</span>'; if (isRemoved) badges += '<span class="badge">СНЯТ</span>';
+    const subjectName = isRemoved ? l.subject : (isSub ? isSub.new_subject : l.subject);
+    const cabinet = isSub ? isSub.new_cabinet : l.cabinet;
+    const teacher = isSub ? isSub.new_teacher : l.teacher;
+    let timeHtml = '';
+    if (isRemoved) timeHtml = '<div class="time">Время: — (урок снят)</div>';
+    else if (l.start_time && l.end_time) timeHtml = '<div class="time">' + l.start_time + ' — ' + l.end_time + (isShort ? ' (30 мин)' : '') + '</div>';
+    let meta = 'каб. ' + (cabinet || '?') + (teacher ? ' · ' + teacher : '');
+    if (isSub) meta += '<br>Вместо: ' + isSub.old_subject + ' (' + (isSub.reason || 'замена') + ')';
+    if (isShort) meta += '<br>Урок сокращён до 30 минут';
+    if (isRemoved) meta += '<br>Причина: урок снят';
+    card.innerHTML = '<div class="title"><span>' + l.num + '. ' + subjectName + '</span><div>' + badges + '</div></div>' + timeHtml + '<div class="meta">' + meta + '</div><div class="buttons"><button class="btn" ' + (isRemoved ? 'disabled' : '') + ' onclick="openHomework(\'' + subjectName + '\')">Домашка</button><button class="btn" ' + (isRemoved ? 'disabled' : '') + ' onclick="explainTopic(\'' + subjectName + '\')">Объясни</button></div>';
+    box.appendChild(card);
+  });
+}
+// Итоги
+function loadSubjects() {
+  const box = document.getElementById('subjects-list'); const detail = document.getElementById('subject-detail');
+  detail.classList.add('hidden'); box.classList.remove('hidden'); box.innerHTML = '';
+  const subjects = [...new Set(GRADES.map(g => g.subject))];
+  if (!subjects.length) { box.innerHTML = '<div class="card"><div class="title">Оценок нет</div></div>'; return; }
+  subjects.forEach(subj => {
+    const vals = GRADES.filter(g => g.subject === subj).map(g => g.value);
+    const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
+    const card = document.createElement('div'); card.className = 'subject-card';
+    card.innerHTML = '<div class="subj-name">' + subj + '</div><div class="subj-avg">' + avg + '</div>';
+    card.onclick = () => showSubject(subj); box.appendChild(card);
+  });
+}
+function showSubject(subj) {
+  const box = document.getElementById('subjects-list'); const detail = document.getElementById('subject-detail');
+  box.classList.add('hidden'); detail.classList.remove('hidden');
+  const gradesHtml = GRADES.filter(g => g.subject === subj).map(g => {
+    const d = g.date.split('.');
+    return '<div class="grade-row"><div><div>' + (g.type || 'оценка') + '</div><div style="color:#888;font-size:12px">' + d[0] + '.' + d[1] + '.' + d[2] + '</div></div><div class="grade-value g' + g.value + '">' + g.value + '</div></div>';
+  }).join('') || '<div style="color:#888">Оценок нет</div>';
+  const attHtml = ATTENDANCE.filter(a => a.subject === subj).map(a => {
+    const d = a.date.split('.');
+    return '<div class="attendance-row"><div><div>' + (a.reason || 'пропуск') + '</div><div style="font-size:12px;color:#666">' + d[0] + '.' + d[1] + '.' + d[2] + '</div></div><div class="att-status">' + a.status + '</div></div>';
+  }).join('') || '<div style="color:#888">Пропусков нет</div>';
+  detail.innerHTML = '<button class="back-btn" id="back-to-subjects">Назад к предметам</button><div class="card" style="margin-top:12px"><div class="title" style="margin-bottom:14px">' + subj + '</div><div style="font-size:13px;color:#888;margin-bottom:8px">Оценки</div>' + gradesHtml + '<div style="font-size:13px;color:#888;margin:14px 0 8px">Пропуски</div>' + attHtml + '</div>';
+  document.getElementById('back-to-subjects').onclick = () => { detail.classList.add('hidden'); box.classList.remove('hidden'); };
+}
+// Вкладки
+function setView(view) {
+  const lessons = document.getElementById('lessons'); const grades = document.getElementById('grades-section');
+  const weekNav = document.getElementById('week-nav'); const title = document.getElementById('page-title');
+  const btnS = document.getElementById('btn-schedule'); const btnG = document.getElementById('btn-grades');
+  if (view === 'schedule') {
+    lessons.classList.remove('hidden'); grades.classList.add('hidden'); weekNav.classList.remove('hidden');
+    title.textContent = 'Расписание'; btnS.classList.add('active'); btnG.classList.remove('active'); renderDay();
+  } else {
+    lessons.classList.add('hidden'); grades.classList.remove('hidden'); weekNav.classList.add('hidden');
+    title.textContent = 'Итоги'; btnG.classList.add('active'); btnS.classList.remove('active'); loadSubjects();
+  }
+}
+document.getElementById('btn-schedule').onclick = () => setView('schedule');
+document.getElementById('btn-grades').onclick = () => setView('grades');
+// ИИ
+const modal = document.getElementById('ai-modal'); const messagesBox = document.getElementById('ai-messages'); const input = document.getElementById('ai-text');
+document.getElementById('btn-ai').onclick = () => modal.classList.remove('hidden');
+document.getElementById('close-ai').onclick = () => modal.classList.add('hidden');
+async function askAI(text, subject) {
+  if (!text.trim()) return;
+  addMessage('user', text); input.value = '';
+  addMessage('ai', 'Думаю...');
+  const lastMsg = messagesBox.lastChild;
+  try {
+    const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты, без официоза. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
+    const res = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + DEEPSEEK_KEY },
+      body: JSON.stringify({ model: 'deepseek-chat', messages: [{role:'system',content:sysPrompt},{role:'user',content:text}], stream: false })
+    });
+    const data = await res.json();
+    lastMsg.textContent = data.error ? ('Ошибка ИИ: ' + data.error.message) : data.choices[0].message.content;
+  } catch (e) { lastMsg.textContent = 'Ошибка связи с ИИ: ' + e.message; }
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+function addMessage(role, text) {
+  const div = document.createElement('div'); div.className = 'ai-msg ' + role; div.textContent = text;
+  messagesBox.appendChild(div); messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+document.getElementById('ai-send').onclick = () => askAI(input.value);
+input.addEventListener('keypress', e => { if (e.key === 'Enter') askAI(input.value); });
+function openHomework(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Помоги с домашкой по предмету "' + subject + '".', subject); }
+function explainTopic(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Объясни тему по предмету "' + subject + '" простыми словами.', subject); }
+// Старт
+loadVacation(); renderWeekNav(); renderDay(); setView('schedule');
+</script>
+</body>
+</html>
