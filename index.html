@@ -101,7 +101,6 @@ main.hidden { display: none; }
 <script>
 const GIGACHAT_KEY = "MDFhMmJkZmYtNTM4MC03NmEzLWIyYWQtYWVmMWU4MDE2YTFiOjA0ZGNkNzExLTM4NjctNDM2ZS04ZThiLWE4M2JjMjFjMmYxYg==";
 
-// Снег
 const snow = document.getElementById('snow');
 for (let i = 0; i < 70; i++) {
   const s = document.createElement('div'); s.className = 'snowflake';
@@ -114,7 +113,6 @@ for (let i = 0; i < 70; i++) {
   snow.appendChild(s);
 }
 
-// ===== ДАННЫЕ (СТАТИКА, БАЗА) =====
 const WEEK_DATA = {
   days: {
     "01.01.2027": [
@@ -136,7 +134,6 @@ const WEEK_DATA = {
   ]
 };
 
-// ===== ОЦЕНКИ =====
 const GRADES = [
   {subject:"Русский язык",date:"05.12.2026",value:5,type:"ответ"},
   {subject:"Русский язык",date:"12.12.2026",value:4,type:"сочинение"},
@@ -153,7 +150,6 @@ const GRADES = [
   {subject:"Обществознание",date:"18.12.2026",value:4,type:"ответ"}
 ];
 
-// ===== ПРОПУСКИ =====
 const ATTENDANCE = [
   {subject:"Алгебра",date:"15.12.2026",status:"Н",reason:"без уважительной"},
   {subject:"Физика",date:"11.12.2026",status:"УП",reason:"болезнь"},
@@ -161,10 +157,8 @@ const ATTENDANCE = [
   {subject:"История",date:"16.12.2026",status:"УП",reason:"справка"}
 ];
 
-// ===== КАНИКУЛЫ =====
 const VACATION_DATE = "31.12.2026";
 
-// Утилиты
 const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 function parseDate(str) { const [d, m, y] = str.split('.').map(Number); return new Date(y, m - 1, d); }
@@ -172,14 +166,12 @@ function formatDayTab(str) { const d = parseDate(str); const wd = WEEKDAYS[d.get
 function isToday(str) { const d = parseDate(str), n = new Date(); return d.getDate() === n.getDate() && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }
 let currentDay = Object.keys(WEEK_DATA.days).find(isToday) || Object.keys(WEEK_DATA.days)[0];
 
-// Каникулы
 function loadVacation() {
   const vac = parseDate(VACATION_DATE);
   const days = Math.ceil((vac - new Date()) / (1000 * 60 * 60 * 24));
   if (days >= 0) { const b = document.getElementById('vacation-banner'); b.textContent = 'До каникул осталось: ' + days + ' дн.'; b.classList.remove('hidden'); }
 }
 
-// Расписание
 function renderWeekNav() {
   const nav = document.getElementById('week-nav'); nav.innerHTML = '';
   Object.keys(WEEK_DATA.days).forEach(dateStr => {
@@ -244,7 +236,6 @@ function renderDay() {
   });
 }
 
-// ===== ИТОГИ (ОЦЕНКИ) =====
 function loadSubjects() {
   const box = document.getElementById('subjects-list'); const detail = document.getElementById('subject-detail');
   detail.classList.add('hidden'); box.classList.remove('hidden'); box.innerHTML = '';
@@ -297,7 +288,6 @@ function showSubject(subj) {
   };
 }
 
-// Вкладки
 function setView(view) {
   const lessons = document.getElementById('lessons'); const grades = document.getElementById('grades-section');
   const weekNav = document.getElementById('week-nav'); const title = document.getElementById('page-title');
@@ -313,7 +303,6 @@ function setView(view) {
 document.getElementById('btn-schedule').onclick = () => setView('schedule');
 document.getElementById('btn-grades').onclick = () => setView('grades');
 
-// ===== ИИ GigaChat =====
 const modal = document.getElementById('ai-modal'); const messagesBox = document.getElementById('ai-messages'); const input = document.getElementById('ai-text');
 document.getElementById('btn-ai').onclick = () => modal.classList.remove('hidden');
 document.getElementById('close-ai').onclick = () => modal.classList.add('hidden');
@@ -326,7 +315,8 @@ async function askAI(text, subject) {
   const lastMsg = messagesBox.lastChild;
 
   try {
-    const tokenRes = await fetch('https://ngw.devices.sberbank.ru:9443/api/v2/oauth', {
+    const tokenUrl = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth';
+    const tokenRes = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(tokenUrl), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -336,14 +326,18 @@ async function askAI(text, subject) {
       },
       body: 'scope=GIGACHAT_API_PERS'
     });
-    const tokenData = await tokenRes.json();
+    const tokenText = await tokenRes.text();
+    let tokenData;
+    try { tokenData = JSON.parse(tokenText); } catch (e) { lastMsg.textContent = 'Токен ответ не JSON: ' + tokenText.slice(0, 200); return; }
+
     if (!tokenData.access_token) {
       lastMsg.textContent = 'Ошибка авторизации GigaChat: ' + JSON.stringify(tokenData);
       return;
     }
 
-    const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты, без официоза. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
-    const chatRes = await fetch('https://gigachat.devices.sberbank.ru/api/v1/chat/completions', {
+    const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
+    const chatUrl = 'https://gigachat.devices.sberbank.ru/api/v1/chat/completions';
+    const chatRes = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(chatUrl), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -359,7 +353,10 @@ async function askAI(text, subject) {
         stream: false
       })
     });
-    const data = await chatRes.json();
+    const chatText = await chatRes.text();
+    let data;
+    try { data = JSON.parse(chatText); } catch (e) { lastMsg.textContent = 'Чат ответ не JSON: ' + chatText.slice(0, 200); return; }
+
     if (data.choices && data.choices[0]) {
       lastMsg.textContent = data.choices[0].message.content;
     } else {
@@ -381,7 +378,6 @@ input.addEventListener('keypress', e => { if (e.key === 'Enter') askAI(input.val
 function openHomework(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Помоги с домашкой по предмету "' + subject + '".', subject); }
 function explainTopic(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Объясни тему по предмету "' + subject + '" простыми словами.', subject); }
 
-// Старт
 loadVacation(); renderWeekNav(); renderDay(); setView('schedule');
 </script>
 </body>
