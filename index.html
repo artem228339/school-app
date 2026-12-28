@@ -99,7 +99,8 @@ main.hidden { display: none; }
   </div>
 </div>
 <script>
-const DEEPSEEK_KEY = "sk-6e1fe4f7c177438c995a6e7c218af626";
+const GIGACHAT_KEY = "MDFhMmJkZmYtNTM4MC03NmEzLWIyYWQtYWVmMWU4MDE2YTFiOjA0ZGNkNzExLTM4NjctNDM2ZS04ZThiLWE4M2JjMjFjMmYxYg==";
+
 // Снег
 const snow = document.getElementById('snow');
 for (let i = 0; i < 70; i++) {
@@ -112,7 +113,8 @@ for (let i = 0; i < 70; i++) {
   s.style.animationDelay = (Math.random() * 10) + 's';
   snow.appendChild(s);
 }
-// Данные (статикой)
+
+// ===== ДАННЫЕ (СТАТИКА, БАЗА) =====
 const WEEK_DATA = {
   days: {
     "01.01.2027": [
@@ -133,17 +135,35 @@ const WEEK_DATA = {
     {date:"01.01.2027",num:4,old_subject:"Геометрия",new_subject:"Информатика",new_cabinet:"401",new_teacher:"Смирнов К.А.",reason:"Учитель на больничном"}
   ]
 };
+
+// ===== ОЦЕНКИ =====
 const GRADES = [
+  {subject:"Русский язык",date:"05.12.2026",value:5,type:"ответ"},
+  {subject:"Русский язык",date:"12.12.2026",value:4,type:"сочинение"},
+  {subject:"Русский язык",date:"18.12.2026",value:5,type:"диктант"},
   {subject:"Алгебра",date:"10.12.2026",value:5,type:"ответ"},
   {subject:"Алгебра",date:"15.12.2026",value:4,type:"самостоятельная"},
-  {subject:"Русский язык",date:"12.12.2026",value:5,type:"сочинение"},
-  {subject:"Физика",date:"11.12.2026",value:4,type:"лабораторная"}
+  {subject:"Алгебра",date:"20.12.2026",value:3,type:"контрольная"},
+  {subject:"Физика",date:"11.12.2026",value:4,type:"лабораторная"},
+  {subject:"Физика",date:"19.12.2026",value:5,type:"ответ"},
+  {subject:"Геометрия",date:"14.12.2026",value:4,type:"ответ"},
+  {subject:"Геометрия",date:"21.12.2026",value:5,type:"контрольная"},
+  {subject:"История",date:"16.12.2026",value:5,type:"доклад"},
+  {subject:"Информатика",date:"17.12.2026",value:5,type:"практика"},
+  {subject:"Обществознание",date:"18.12.2026",value:4,type:"ответ"}
 ];
+
+// ===== ПРОПУСКИ =====
 const ATTENDANCE = [
   {subject:"Алгебра",date:"15.12.2026",status:"Н",reason:"без уважительной"},
-  {subject:"Физика",date:"11.12.2026",status:"УП",reason:"болезнь"}
+  {subject:"Физика",date:"11.12.2026",status:"УП",reason:"болезнь"},
+  {subject:"Русский язык",date:"18.12.2026",status:"НП",reason:"прогул"},
+  {subject:"История",date:"16.12.2026",status:"УП",reason:"справка"}
 ];
+
+// ===== КАНИКУЛЫ =====
 const VACATION_DATE = "31.12.2026";
+
 // Утилиты
 const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
@@ -151,12 +171,14 @@ function parseDate(str) { const [d, m, y] = str.split('.').map(Number); return n
 function formatDayTab(str) { const d = parseDate(str); const wd = WEEKDAYS[d.getDay() === 0 ? 6 : d.getDay() - 1]; return wd + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
 function isToday(str) { const d = parseDate(str), n = new Date(); return d.getDate() === n.getDate() && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear(); }
 let currentDay = Object.keys(WEEK_DATA.days).find(isToday) || Object.keys(WEEK_DATA.days)[0];
+
 // Каникулы
 function loadVacation() {
   const vac = parseDate(VACATION_DATE);
   const days = Math.ceil((vac - new Date()) / (1000 * 60 * 60 * 24));
   if (days >= 0) { const b = document.getElementById('vacation-banner'); b.textContent = 'До каникул осталось: ' + days + ' дн.'; b.classList.remove('hidden'); }
 }
+
 // Расписание
 function renderWeekNav() {
   const nav = document.getElementById('week-nav'); nav.innerHTML = '';
@@ -168,65 +190,113 @@ function renderWeekNav() {
     nav.appendChild(tab);
   });
 }
+
 function renderDay() {
   const box = document.getElementById('lessons');
   const lessons = WEEK_DATA.days[currentDay] || [];
   const subs = WEEK_DATA.substitutions.filter(s => s.date === currentDay);
   const subsByNum = {}; subs.forEach(s => subsByNum[s.num] = s);
   box.innerHTML = '';
+
   const allShort = lessons.length > 0 && lessons.every(l => l.status === 'short' || l.duration === 30);
-  if (allShort) { const info = document.createElement('div'); info.className = 'card'; info.style.borderColor = 'rgba(255,255,255,0.35)'; info.innerHTML = '<div class="title">Сегодня все уроки по 30 минут</div><div class="meta">День: ' + formatDayTab(currentDay) + '</div>'; box.appendChild(info); }
+  if (allShort) {
+    const info = document.createElement('div');
+    info.className = 'card';
+    info.style.borderColor = 'rgba(255,255,255,0.35)';
+    info.innerHTML = '<div class="title">Сегодня все уроки по 30 минут</div><div class="meta">День: ' + formatDayTab(currentDay) + '</div>';
+    box.appendChild(info);
+  }
+
   if (!lessons.length) { box.innerHTML = '<div class="card"><div class="title">В этот день уроков нет</div></div>'; return; }
+
   lessons.forEach((l, idx) => {
     const isSub = subsByNum[l.num];
     const isShort = l.status === 'short' || l.duration === 30;
     const isRemoved = l.status === 'removed';
     const card = document.createElement('div');
-    let cls = 'card'; if (isSub) cls += ' status-substitution'; if (isShort) cls += ' status-short'; if (isRemoved) cls += ' status-removed';
-    card.className = cls; card.style.animationDelay = (idx * 0.03) + 's';
-    let badges = ''; if (isSub) badges += '<span class="badge">ЗАМЕНА</span>'; if (isShort) badges += '<span class="badge">30 МИН</span>'; if (isRemoved) badges += '<span class="badge">СНЯТ</span>';
+    let cls = 'card';
+    if (isSub) cls += ' status-substitution';
+    if (isShort) cls += ' status-short';
+    if (isRemoved) cls += ' status-removed';
+    card.className = cls;
+    card.style.animationDelay = (idx * 0.03) + 's';
+
+    let badges = '';
+    if (isSub) badges += '<span class="badge">ЗАМЕНА</span>';
+    if (isShort) badges += '<span class="badge">30 МИН</span>';
+    if (isRemoved) badges += '<span class="badge">СНЯТ</span>';
+
     const subjectName = isRemoved ? l.subject : (isSub ? isSub.new_subject : l.subject);
     const cabinet = isSub ? isSub.new_cabinet : l.cabinet;
     const teacher = isSub ? isSub.new_teacher : l.teacher;
+
     let timeHtml = '';
     if (isRemoved) timeHtml = '<div class="time">Время: — (урок снят)</div>';
     else if (l.start_time && l.end_time) timeHtml = '<div class="time">' + l.start_time + ' — ' + l.end_time + (isShort ? ' (30 мин)' : '') + '</div>';
+
     let meta = 'каб. ' + (cabinet || '?') + (teacher ? ' · ' + teacher : '');
     if (isSub) meta += '<br>Вместо: ' + isSub.old_subject + ' (' + (isSub.reason || 'замена') + ')';
     if (isShort) meta += '<br>Урок сокращён до 30 минут';
     if (isRemoved) meta += '<br>Причина: урок снят';
+
     card.innerHTML = '<div class="title"><span>' + l.num + '. ' + subjectName + '</span><div>' + badges + '</div></div>' + timeHtml + '<div class="meta">' + meta + '</div><div class="buttons"><button class="btn" ' + (isRemoved ? 'disabled' : '') + ' onclick="openHomework(\'' + subjectName + '\')">Домашка</button><button class="btn" ' + (isRemoved ? 'disabled' : '') + ' onclick="explainTopic(\'' + subjectName + '\')">Объясни</button></div>';
     box.appendChild(card);
   });
 }
-// Итоги
+
+// ===== ИТОГИ (ОЦЕНКИ) =====
 function loadSubjects() {
   const box = document.getElementById('subjects-list'); const detail = document.getElementById('subject-detail');
   detail.classList.add('hidden'); box.classList.remove('hidden'); box.innerHTML = '';
-  const subjects = [...new Set(GRADES.map(g => g.subject))];
+
+  const subjects = [...new Set(GRADES.map(g => g.subject))].sort();
   if (!subjects.length) { box.innerHTML = '<div class="card"><div class="title">Оценок нет</div></div>'; return; }
+
   subjects.forEach(subj => {
     const vals = GRADES.filter(g => g.subject === subj).map(g => g.value);
     const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
-    const card = document.createElement('div'); card.className = 'subject-card';
+    const card = document.createElement('div');
+    card.className = 'subject-card';
     card.innerHTML = '<div class="subj-name">' + subj + '</div><div class="subj-avg">' + avg + '</div>';
-    card.onclick = () => showSubject(subj); box.appendChild(card);
+    card.onclick = () => showSubject(subj);
+    box.appendChild(card);
   });
 }
+
 function showSubject(subj) {
   const box = document.getElementById('subjects-list'); const detail = document.getElementById('subject-detail');
   box.classList.add('hidden'); detail.classList.remove('hidden');
-  const gradesHtml = GRADES.filter(g => g.subject === subj).map(g => {
+
+  const subjGrades = GRADES.filter(g => g.subject === subj);
+  const vals = subjGrades.map(g => g.value);
+  const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
+
+  const gradesHtml = subjGrades.map(g => {
     const d = g.date.split('.');
     return '<div class="grade-row"><div><div>' + (g.type || 'оценка') + '</div><div style="color:#888;font-size:12px">' + d[0] + '.' + d[1] + '.' + d[2] + '</div></div><div class="grade-value g' + g.value + '">' + g.value + '</div></div>';
   }).join('') || '<div style="color:#888">Оценок нет</div>';
-  const attHtml = ATTENDANCE.filter(a => a.subject === subj).map(a => {
+
+  const att = ATTENDANCE.filter(a => a.subject === subj);
+  const attHtml = att.map(a => {
     const d = a.date.split('.');
     return '<div class="attendance-row"><div><div>' + (a.reason || 'пропуск') + '</div><div style="font-size:12px;color:#666">' + d[0] + '.' + d[1] + '.' + d[2] + '</div></div><div class="att-status">' + a.status + '</div></div>';
   }).join('') || '<div style="color:#888">Пропусков нет</div>';
-  detail.innerHTML = '<button class="back-btn" id="back-to-subjects">Назад к предметам</button><div class="card" style="margin-top:12px"><div class="title" style="margin-bottom:14px">' + subj + '</div><div style="font-size:13px;color:#888;margin-bottom:8px">Оценки</div>' + gradesHtml + '<div style="font-size:13px;color:#888;margin:14px 0 8px">Пропуски</div>' + attHtml + '</div>';
-  document.getElementById('back-to-subjects').onclick = () => { detail.classList.add('hidden'); box.classList.remove('hidden'); };
+
+  detail.innerHTML =
+    '<button class="back-btn" id="back-to-subjects">Назад к предметам</button>' +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="title" style="margin-bottom:14px">' + subj + '</div>' +
+      '<div style="font-size:13px;color:#888;margin-bottom:8px">Средний балл: ' + avg + '</div>' +
+      '<div style="font-size:13px;color:#888;margin-bottom:8px">Оценки</div>' + gradesHtml +
+      '<div style="font-size:13px;color:#888;margin:14px 0 8px">Пропуски</div>' + attHtml +
+    '</div>';
+
+  document.getElementById('back-to-subjects').onclick = () => {
+    detail.classList.add('hidden');
+    box.classList.remove('hidden');
+  };
 }
+
 // Вкладки
 function setView(view) {
   const lessons = document.getElementById('lessons'); const grades = document.getElementById('grades-section');
@@ -242,35 +312,75 @@ function setView(view) {
 }
 document.getElementById('btn-schedule').onclick = () => setView('schedule');
 document.getElementById('btn-grades').onclick = () => setView('grades');
-// ИИ
+
+// ===== ИИ GigaChat =====
 const modal = document.getElementById('ai-modal'); const messagesBox = document.getElementById('ai-messages'); const input = document.getElementById('ai-text');
 document.getElementById('btn-ai').onclick = () => modal.classList.remove('hidden');
 document.getElementById('close-ai').onclick = () => modal.classList.add('hidden');
+
 async function askAI(text, subject) {
   if (!text.trim()) return;
-  addMessage('user', text); input.value = '';
+  addMessage('user', text);
+  input.value = '';
   addMessage('ai', 'Думаю...');
   const lastMsg = messagesBox.lastChild;
+
   try {
-    const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты, без официоза. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
-    const res = await fetch('https://api.deepseek.com/chat/completions', {
+    const tokenRes = await fetch('https://ngw.devices.sberbank.ru:9443/api/v2/oauth', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + DEEPSEEK_KEY },
-      body: JSON.stringify({ model: 'deepseek-chat', messages: [{role:'system',content:sysPrompt},{role:'user',content:text}], stream: false })
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
+        'RqUID': crypto.randomUUID(),
+        'Authorization': 'Basic ' + GIGACHAT_KEY
+      },
+      body: 'scope=GIGACHAT_API_PERS'
     });
-    const data = await res.json();
-    lastMsg.textContent = data.error ? ('Ошибка ИИ: ' + data.error.message) : data.choices[0].message.content;
-  } catch (e) { lastMsg.textContent = 'Ошибка связи с ИИ: ' + e.message; }
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      lastMsg.textContent = 'Ошибка авторизации GigaChat: ' + JSON.stringify(tokenData);
+      return;
+    }
+
+    const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты, без официоза. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
+    const chatRes = await fetch('https://gigachat.devices.sberbank.ru/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ' + tokenData.access_token
+      },
+      body: JSON.stringify({
+        model: 'GigaChat',
+        messages: [
+          {role: 'system', content: sysPrompt},
+          {role: 'user', content: text}
+        ],
+        stream: false
+      })
+    });
+    const data = await chatRes.json();
+    if (data.choices && data.choices[0]) {
+      lastMsg.textContent = data.choices[0].message.content;
+    } else {
+      lastMsg.textContent = 'Ошибка GigaChat: ' + JSON.stringify(data);
+    }
+  } catch (e) {
+    lastMsg.textContent = 'Ошибка связи с ИИ: ' + e.message;
+  }
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
+
 function addMessage(role, text) {
   const div = document.createElement('div'); div.className = 'ai-msg ' + role; div.textContent = text;
   messagesBox.appendChild(div); messagesBox.scrollTop = messagesBox.scrollHeight;
 }
+
 document.getElementById('ai-send').onclick = () => askAI(input.value);
 input.addEventListener('keypress', e => { if (e.key === 'Enter') askAI(input.value); });
 function openHomework(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Помоги с домашкой по предмету "' + subject + '".', subject); }
 function explainTopic(subject) { modal.classList.remove('hidden'); messagesBox.innerHTML = ''; askAI('Объясни тему по предмету "' + subject + '" простыми словами.', subject); }
+
 // Старт
 loadVacation(); renderWeekNav(); renderDay(); setView('schedule');
 </script>
