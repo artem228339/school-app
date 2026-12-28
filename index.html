@@ -100,6 +100,7 @@ main.hidden { display: none; }
 </div>
 <script>
 const GIGACHAT_KEY = "MDFhMmJkZmYtNTM4MC03NmEzLWIyYWQtYWVmMWU4MDE2YTFiOjA0ZGNkNzExLTM4NjctNDM2ZS04ZThiLWE4M2JjMjFjMmYxYg==";
+const PROXY = "https://giga-proxy.artemku008.workers.dev";
 
 const snow = document.getElementById('snow');
 for (let i = 0; i < 70; i++) {
@@ -315,8 +316,8 @@ async function askAI(text, subject) {
   const lastMsg = messagesBox.lastChild;
 
   try {
-    const tokenUrl = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth';
-    const tokenRes = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(tokenUrl), {
+    // 1. Получаем токен через прокси
+    const tokenRes = await fetch(PROXY + '?url=' + encodeURIComponent('https://ngw.devices.sberbank.ru:9443/api/v2/oauth'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -326,18 +327,15 @@ async function askAI(text, subject) {
       },
       body: 'scope=GIGACHAT_API_PERS'
     });
-    const tokenText = await tokenRes.text();
-    let tokenData;
-    try { tokenData = JSON.parse(tokenText); } catch (e) { lastMsg.textContent = 'Токен ответ не JSON: ' + tokenText.slice(0, 200); return; }
-
+    const tokenData = await tokenRes.json();
     if (!tokenData.access_token) {
-      lastMsg.textContent = 'Ошибка авторизации GigaChat: ' + JSON.stringify(tokenData);
+      lastMsg.textContent = 'Ошибка авторизации: ' + JSON.stringify(tokenData);
       return;
     }
 
+    // 2. Чат через прокси
     const sysPrompt = 'Ты дружелюбный школьный ИИ-помощник. Общайся просто, на ты. Помогай с домашкой пошагово, объясняй темы простыми словами.' + (subject ? ' Предмет: ' + subject + '.' : '');
-    const chatUrl = 'https://gigachat.devices.sberbank.ru/api/v1/chat/completions';
-    const chatRes = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(chatUrl), {
+    const chatRes = await fetch(PROXY + '?url=' + encodeURIComponent('https://gigachat.devices.sberbank.ru/api/v1/chat/completions'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -353,17 +351,14 @@ async function askAI(text, subject) {
         stream: false
       })
     });
-    const chatText = await chatRes.text();
-    let data;
-    try { data = JSON.parse(chatText); } catch (e) { lastMsg.textContent = 'Чат ответ не JSON: ' + chatText.slice(0, 200); return; }
-
+    const data = await chatRes.json();
     if (data.choices && data.choices[0]) {
       lastMsg.textContent = data.choices[0].message.content;
     } else {
       lastMsg.textContent = 'Ошибка GigaChat: ' + JSON.stringify(data);
     }
   } catch (e) {
-    lastMsg.textContent = 'Ошибка связи с ИИ: ' + e.message;
+    lastMsg.textContent = 'Ошибка связи: ' + e.message;
   }
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
